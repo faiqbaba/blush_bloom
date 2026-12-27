@@ -1,0 +1,15 @@
+<?php
+require_once __DIR__ . '/_layout.php'; require_once __DIR__ . '/_crud.php';
+require_role('admin');
+$t = get('t', 'offers'); if (!in_array($t, ['offers', 'packages', 'gallery'], true)) $t = 'offers';
+$tabs = '<ul class="nav nav-pills mb-3">' . implode('', array_map(fn($k, $l) => '<li class="nav-item"><a class="nav-link ' . ($t === $k ? 'active' : '') . '" style="' . ($t === $k ? 'background:var(--lav-dark)' : 'color:var(--lav-dark)') . '" href="?t=' . $k . '">' . $l . '</a></li>', ['offers', 'packages', 'gallery'], ['Special Offers', 'Bridal Packages', 'Gallery'])) . '</ul>';
+if ($t === 'offers') crud_page(['table' => 'offers', 'title' => 'Website Content', 'singular' => 'offer', 'extra_html' => $tabs, 'order' => 'id', 'search' => ['title'],
+    'fields' => [['name' => 'title', 'label' => 'Title', 'required' => true], ['name' => 'badge', 'label' => 'Badge text (e.g. 20% OFF)'], ['name' => 'description', 'label' => 'Description', 'type' => 'textarea'], ['name' => 'is_active', 'label' => 'Visible on website', 'type' => 'checkbox', 'default' => 1]],
+    'list' => ['title' => 'Offer', 'badge' => 'Badge', 'description' => 'Description', 'is_active' => ['Visible', fn($v) => $v ? 'Yes' : 'No']]]);
+elseif ($t === 'packages') crud_page(['table' => 'packages', 'title' => 'Website Content', 'singular' => 'package', 'extra_html' => $tabs, 'order' => 'price', 'search' => ['name'],
+    'fields' => [['name' => 'name', 'label' => 'Package name', 'required' => true], ['name' => 'price', 'label' => 'Price', 'type' => 'number', 'required' => true, 'min' => 0], ['name' => 'description', 'label' => 'Short description', 'type' => 'textarea'], ['name' => 'includes', 'label' => 'Includes (one item per line)', 'type' => 'textarea'], ['name' => 'is_active', 'label' => 'Visible on website', 'type' => 'checkbox', 'default' => 1]],
+    'list' => ['name' => 'Package', 'price' => ['Price', fn($v) => money($v)], 'is_active' => ['Visible', fn($v) => $v ? 'Yes' : 'No']]]);
+else crud_page(['table' => 'gallery', 'title' => 'Website Content', 'singular' => 'gallery image', 'extra_html' => $tabs . '<p class="small text-muted">Upload your own salon photos here. Items without a photo show a lavender artwork tile.</p>', 'order' => 'sort_order, id', 'search' => ['title', 'category'],
+    'fields' => [['name' => 'title', 'label' => 'Title', 'required' => true], ['name' => 'category', 'label' => 'Category (Hair, Bridal, Makeup, Nails, Skin, Salon)', 'required' => true, 'default' => 'Salon'], ['name' => 'sort_order', 'label' => 'Sort order', 'type' => 'number', 'default' => 0], ['name' => 'image_url', 'label' => 'Photo', 'type' => 'file']],
+    'before_save' => function (&$d, $id) { if (!isset($d['image_url'])) { if (!$id) $d['image_url'] = ''; } return null; },
+    'list' => ['title' => 'Title', 'category' => 'Category', 'image_url' => ['Photo', fn($v) => $v ? '<img src="' . e(str_starts_with($v, 'http') ? $v : url($v)) . '" style="height:42px;border-radius:8px">' : '<span class="text-muted">artwork</span>'], 'sort_order' => 'Order']]);
